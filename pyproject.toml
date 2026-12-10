@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nachalibre"
+version = "1.0.0a"
+description = "Convert payroll CSV files into NACHA (.ach) files for bank upload."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "CC0-1.0"
+authors = [{ name = "TrevorLaneRay" }]
+dependencies = []
+
+[project.scripts]
+nachalibre = "nachalibre.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["nachalibre*"]

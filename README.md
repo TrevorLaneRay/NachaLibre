@@ -121,8 +121,7 @@ _If you don't care to RTFM, I'll try my best to have the script hold your hand t
 
 <!-- ROADMAP -->
 ## Roadmap
-- [⏳] Add shortcut creation option at first launch, to make a fancy icon on the desktop (maybe multiple icons for easy access).
-- [⏳] Rework the .ini settings file to prompt the user to enter settings, on first launch.
+- [⏳] Desktop shortcut creation on Windows seems to be functional. (Now to figure out Linux & MacOS.)
 - [⏳] Implement addenda records to better clarify details on payees' end (i.e.: details seen in bank statements).
 - [⏳] Warn about payment processing falling on bank holidays. (There shouldn't be too many, I'd think?)
 - [⏳] Add ability to automatically split the batch if the amount approaches the daily bank limit.

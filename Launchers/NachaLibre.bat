@@ -10,6 +10,8 @@ set "LAUNCHER_DIR=%~dp0"
 if "%LAUNCHER_DIR:~-1%"=="\" set "LAUNCHER_DIR=%LAUNCHER_DIR:~0,-1%"
 for %%I in ("%LAUNCHER_DIR%\..") do set "PROJECT_ROOT=%%~fI"
 
+call :offer_desktop_shortcut
+
 set "PYTHON_BIN="
 set "PYTHON_ARGS="
 set "FALLBACK_PYTHON_BIN="
@@ -110,3 +112,33 @@ if /i "%CD%"=="%LAUNCHER_DIR%" (
 "%PYTHON_BIN%" %PYTHON_ARGS% -m nachalibre %*
 set "EXIT_CODE=%errorlevel%"
 exit /b %EXIT_CODE%
+
+:offer_desktop_shortcut
+if not defined LOCALAPPDATA set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
+set "SHORTCUT_STATE_DIR=%LOCALAPPDATA%\NachaLibre"
+set "SHORTCUT_PROMPTED=%SHORTCUT_STATE_DIR%\desktop-shortcut-prompted"
+if exist "%SHORTCUT_PROMPTED%" exit /b 0
+
+echo.
+choice /c YN /n /m "Create a NachaLibre desktop shortcut? [Y/N] "
+if errorlevel 2 (
+    call :remember_shortcut_choice
+    exit /b 0
+)
+
+where powershell.exe >nul 2>nul
+if errorlevel 1 (
+    echo Could not create the desktop shortcut: PowerShell is unavailable. >&2
+    exit /b 1
+)
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%LAUNCHER_DIR%\CreateDesktopShortcut.ps1" -LauncherPath "%~f0"
+if errorlevel 1 exit /b 1
+
+call :remember_shortcut_choice
+exit /b 0
+
+:remember_shortcut_choice
+if not exist "%SHORTCUT_STATE_DIR%" mkdir "%SHORTCUT_STATE_DIR%" >nul 2>nul
+if exist "%SHORTCUT_STATE_DIR%" >"%SHORTCUT_PROMPTED%" echo Shortcut prompt answered.
+exit /b 0

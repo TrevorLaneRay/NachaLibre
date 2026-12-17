@@ -22,7 +22,8 @@ You need:
 You can configure your settings directly in the **NachaLibre GUI** (recommended) or by editing the `.ini` file in a text editor:
 
 ### Option A: Configure via the GUI (Recommended)
-1. Launch NachaLibre using `./Launchers/NachaLibre.sh` (macOS/Linux), `Launchers\NachaLibre.bat` (Windows), or `python3 -m nachalibre`.
+1. Launch NachaLibre using `./Launchers/NachaLibre.sh` (macOS/Linux), `Launchers\NachaLibre.bat` (Windows), or `python3 -m nachalibre`.  
+   On first use of the Windows launcher, it asks whether to create a desktop shortcut; its icon matches the current Windows light or dark theme.
 2. If no settings file exists yet, NachaLibre creates `ScriptFiles/DefaultSettingsFile.ini` automatically and opens the GUI with a prompt to review your settings.
 3. Fill in your files, bank details, and schedule dates in the window (hover over any label, field, or button for a quick tooltip explanation).
 4. **Recommended:** Click **Save As...** in the **Active Settings (.ini)** bar to save your personal configuration as `ScriptFiles/CustomSettingsFile.ini`. Future launches automatically load `CustomSettingsFile.ini` instead of `DefaultSettingsFile.ini`.

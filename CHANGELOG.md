@@ -1,4 +1,19 @@
 # Changelog
+## v1.1.0 (The GUI Upgrade)
+### Added or Changed
+- Added a built-in Tkinter GUI (`nachalibre/gui.py`), launched by default when running `python -m nachalibre` or double-clicking the launchers without CLI conversion flags (also available via `--gui` or `nachalibre-gui`).
+- Added GUI controls for modifying all settings loaded from `ScriptFiles/*.ini` without editing the `.ini` file manually:
+  - Active `.ini` file bar with **Load .ini...**, **Save As...** (e.g., to save a custom `CustomSettingsFile.ini`), and **Reload** buttons.
+  - File/folder browse buttons and **Auto Name** helper for setting the source CSV filepath and output `.ach` filepath.
+  - Text fields for Max Payroll Amount, Bank Name, Company Name, Statement Company Name, Routing Number, Account Number, Tax EIN, and File ID Modifier (`A`–`Z` / `0`–`9`).
+  - `YYYY-MM-DD` date fields with live day-of-week/offset previews and interactive **Calendar...** popup pickers for Pay Period Start, Pay Period End, Payday, and Transaction Settlement Date.
+  - **Dry Run** checkbox, **Finalize Settings** button (validates and persists changes back to `.ini` with a settings summary), and **Run CSV to ACH Conversion** button (displays a pre-write confirmation summary of chosen settings and payroll totals before generating the `.ach` file).
+  - Hover tooltips on all fields, labels, checkboxes, and buttons for quick in-app guidance.
+- Extended `nachalibre/config.py` with `update_settings_file()` and `save_settings()` to persist GUI edits back to `.ini` files while preserving comments, encoding/BOM, and line endings.
+- Updated `Launchers/NachaLibre.sh` and `Launchers/NachaLibre.bat` to prefer a Python 3.10+ interpreter with `tkinter` support, falling back cleanly to CLI mode (`--cli`) when Tk or a graphical display is unavailable.
+### Removed
+- Sleep schedule
+
 ## v1.0.0a (Initial Release)
 ### Added or Changed
 - Entire codebase rebuilt in Python.

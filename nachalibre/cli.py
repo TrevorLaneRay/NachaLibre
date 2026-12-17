@@ -18,6 +18,7 @@ from .config import (
     write_default_settings_file,
 )
 from .csv_reader import CSVValidationError, read_csv_file
+from .gui import TkUnavailableError, launch_gui
 from .logger import EventLogger
 from .nacha import NachaValidationError, build_nacha_file
 
@@ -103,6 +104,17 @@ def build_parser() -> argparse.ArgumentParser:
         "--yes",
         action="store_true",
         help="Accept configured transaction dates without prompting.",
+    )
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--gui",
+        action="store_true",
+        help="Launch the Tkinter GUI (default when no CLI conversion flags are passed).",
+    )
+    mode_group.add_argument(
+        "--cli",
+        action="store_true",
+        help="Run in command-line mode instead of launching the GUI.",
     )
     parser.add_argument(
         "-V",
@@ -352,6 +364,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (FileNotFoundError, ValueError) as exc:
         print(f"Error loading settings: {exc}", file=sys.stderr)
         return 1
+
+    has_cli_flags = any(
+        (
+            args.cli,
+            args.csv is not None,
+            args.output is not None,
+            args.payday is not None,
+            args.effective_date is not None,
+            args.file_id != "A",
+            args.dry_run,
+            args.strict_limit,
+            args.stdout,
+            args.quiet,
+            args.yes,
+        )
+    )
+    if args.gui or not has_cli_flags:
+        try:
+            return launch_gui(settings, now=now)
+        except TkUnavailableError as exc:
+            if args.gui:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
+            print(f"Note: {exc} Falling back to CLI mode.", file=sys.stderr)
 
     if settings.newly_created and args.csv is None and not args.dry_run:
         print(

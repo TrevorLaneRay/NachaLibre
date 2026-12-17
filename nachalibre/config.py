@@ -5,7 +5,8 @@ from __future__ import annotations
 import codecs
 import configparser
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -228,36 +229,46 @@ _SECTION_HEADER_RE = re.compile(r"^\s*\[([^\]]+)\]\s*(?:[;#].*)?$")
 _KEY_VALUE_RE = re.compile(r"^(\s*)([^=;#\s][^=]*?)(\s*=\s*)(.*)$")
 
 
-def update_transaction_offsets(
-    settings_file: Path,
-    *,
-    pay_period_begin_offset: int,
-    pay_period_end_offset: int,
-    payday_offset: int,
-    transaction_day_offset: int,
-) -> None:
-    """Update ``[TransactionSettings]`` offsets in ``settings_file`` in place.
+def format_ini_path(path: Path, base_dir: Path | None = None) -> str:
+    """Format a Path for INI storage, keeping paths inside ``base_dir`` relative."""
+    root = (base_dir or Path.cwd()).resolve()
+    resolved = path if path.is_absolute() else (root / path)
+    try:
+        rel = resolved.resolve().relative_to(root)
+        return rel.as_posix()
+    except ValueError:
+        return str(path)
 
-    Preserves the file's original encoding/BOM, line endings, comments, and other sections.
+
+def update_settings_file(
+    settings_file: Path,
+    section_updates: Mapping[str, Mapping[str, str]],
+) -> None:
+    """Update INI sections/keys in ``settings_file`` in place.
+
+    Creates a default settings file first if ``settings_file`` does not yet exist.
+    Preserves the file's original encoding/BOM, line endings, comments, and
+    untouched sections/keys.
     """
-    updates = {
-        "PayPeriodBeginOffset": str(pay_period_begin_offset),
-        "PayPeriodEndOffset": str(pay_period_end_offset),
-        "PayDayOffset": str(payday_offset),
-        "TransactionDayOffset": str(transaction_day_offset),
-    }
+    if not settings_file.exists():
+        write_default_settings_file(settings_file)
 
     text, encoding, bom = _decode_text_with_meta(settings_file.read_bytes())
     newline = "\r\n" if "\r\n" in text else "\n"
     raw_lines = text.splitlines(keepends=True)
 
+    remaining_by_section: dict[str, dict[str, str]] = {
+        section: dict(values) for section, values in section_updates.items() if values
+    }
+    seen_sections: set[str] = set()
     out_lines: list[str] = []
-    seen_section = False
-    in_section = False
-    remaining = dict(updates)
+    current_section: str | None = None
     last_section_content_idx: int | None = None
 
-    def flush_missing_into_section() -> None:
+    def flush_missing_into_current_section() -> None:
+        if current_section is None:
+            return
+        remaining = remaining_by_section.get(current_section)
         if not remaining:
             return
         insert_at = (
@@ -275,17 +286,17 @@ def update_transaction_offsets(
         line_ending = line[len(stripped) :]
         section_match = _SECTION_HEADER_RE.match(stripped)
         if section_match:
-            if in_section:
-                flush_missing_into_section()
+            flush_missing_into_current_section()
             section_name = section_match.group(1).strip()
-            in_section = section_name == "TransactionSettings"
-            if in_section:
-                seen_section = True
+            current_section = section_name if section_name in remaining_by_section else None
+            if current_section is not None:
+                seen_sections.add(current_section)
                 last_section_content_idx = len(out_lines)
             out_lines.append(line)
             continue
 
-        if in_section:
+        if current_section is not None:
+            remaining = remaining_by_section[current_section]
             kv_match = _KEY_VALUE_RE.match(stripped)
             if kv_match:
                 indent, key_raw, sep, _old_val = kv_match.groups()
@@ -298,16 +309,84 @@ def update_transaction_offsets(
 
         out_lines.append(line)
 
-    if in_section:
-        flush_missing_into_section()
-    elif not seen_section:
+    flush_missing_into_current_section()
+
+    for section_name, remaining in remaining_by_section.items():
+        if section_name in seen_sections or not remaining:
+            continue
         if out_lines and not out_lines[-1].endswith(("\n", "\r")):
             out_lines[-1] += newline
         if out_lines and out_lines[-1].strip():
             out_lines.append(newline)
-        out_lines.append(f"[TransactionSettings]{newline}")
-        for key, value in updates.items():
+        out_lines.append(f"[{section_name}]{newline}")
+        for key, value in remaining.items():
             out_lines.append(f"{key}={value}{newline}")
 
     updated_text = "".join(out_lines)
     settings_file.write_bytes(bom + updated_text.encode(encoding))
+
+
+def save_settings(
+    settings: Settings,
+    target_path: Path | None = None,
+    *,
+    base_dir: Path | None = None,
+) -> Settings:
+    """Persist editable payroll, bank, and transaction settings to an INI file."""
+    dest = target_path or settings.settings_file
+    if not dest.exists() and settings.settings_file.is_file() and dest != settings.settings_file:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(settings.settings_file.read_bytes())
+
+    section_updates = {
+        "PayrollSettings": {
+            "CSVFileFolderName": format_ini_path(settings.csv_folder, base_dir=base_dir),
+            "CSVFileName": settings.csv_filename,
+            "NachaFileFolderName": format_ini_path(settings.nacha_folder, base_dir=base_dir),
+            "NachaFileName": settings.nacha_filename,
+            "AuditLogFileFolderName": format_ini_path(settings.audit_log_folder, base_dir=base_dir),
+            "AuditLogFileName": settings.audit_log_filename,
+        },
+        "BankSettings": {
+            "MaxPayrollAmount": str(settings.max_payroll_amount),
+            "PayrollBankName": settings.payroll_bank_name,
+            "PayrollCompanyName": settings.payroll_company_name,
+            "PayrollRecipientCompanyName": settings.payroll_recipient_company_name,
+            "PayrollRoutingNumber": settings.payroll_routing_number,
+            "PayrollAccountNumber": settings.payroll_account_number,
+            "PayrollEIN": settings.payroll_ein,
+        },
+        "TransactionSettings": {
+            "PayPeriodBeginOffset": str(settings.pay_period_begin_offset),
+            "PayPeriodEndOffset": str(settings.pay_period_end_offset),
+            "PayDayOffset": str(settings.payday_offset),
+            "TransactionDayOffset": str(settings.transaction_day_offset),
+        },
+    }
+    update_settings_file(dest, section_updates)
+    return replace(settings, settings_file=dest, newly_created=False)
+
+
+def update_transaction_offsets(
+    settings_file: Path,
+    *,
+    pay_period_begin_offset: int,
+    pay_period_end_offset: int,
+    payday_offset: int,
+    transaction_day_offset: int,
+) -> None:
+    """Update ``[TransactionSettings]`` offsets in ``settings_file`` in place.
+
+    Preserves the file's original encoding/BOM, line endings, comments, and other sections.
+    """
+    update_settings_file(
+        settings_file,
+        {
+            "TransactionSettings": {
+                "PayPeriodBeginOffset": str(pay_period_begin_offset),
+                "PayPeriodEndOffset": str(pay_period_end_offset),
+                "PayDayOffset": str(payday_offset),
+                "TransactionDayOffset": str(transaction_day_offset),
+            }
+        },
+    )

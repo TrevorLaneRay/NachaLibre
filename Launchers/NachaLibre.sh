@@ -33,6 +33,11 @@ is_valid_python() {
     "$candidate" -c "import sys; raise SystemExit(0 if sys.version_info >= ($MIN_MAJOR, $MIN_MINOR) else 1)" >/dev/null 2>&1
 }
 
+has_tkinter() {
+    candidate=$1
+    "$candidate" -c "import tkinter" >/dev/null 2>&1
+}
+
 get_python_version() {
     candidate=$1
     if [ "$(uname -s 2>/dev/null || echo '')" = "Darwin" ] && [ "$candidate" = "/usr/bin/python3" ]; then
@@ -91,22 +96,48 @@ prompt_for_download() {
 }
 
 PYTHON_BIN=""
+FALLBACK_PYTHON_BIN=""
 FOUND_OLD_VERSION=""
 
-for name in python3 python; do
-    resolved=$(command -v "$name" 2>/dev/null || true)
-    [ -n "$resolved" ] || continue
-    if is_valid_python "$resolved"; then
-        PYTHON_BIN=$resolved
-        break
+consider_python() {
+    candidate=$1
+    [ -x "$candidate" ] || return 1
+    if is_valid_python "$candidate"; then
+        if has_tkinter "$candidate"; then
+            PYTHON_BIN=$candidate
+            return 0
+        fi
+        if [ -z "$FALLBACK_PYTHON_BIN" ]; then
+            FALLBACK_PYTHON_BIN=$candidate
+        fi
+        return 1
     fi
     if [ -z "$FOUND_OLD_VERSION" ]; then
-        ver=$(get_python_version "$resolved" || true)
+        ver=$(get_python_version "$candidate" || true)
         if [ -n "$ver" ]; then
             FOUND_OLD_VERSION=$ver
         fi
     fi
+    return 1
+}
+
+# Search all PATH entries (so a shim without tkinter does not hide system python3),
+# then common system locations, preferring a Python 3.10+ build with tkinter.
+OLD_IFS=$IFS
+IFS=:
+for dir in ${PATH:-} /usr/bin /usr/local/bin /opt/homebrew/bin; do
+    [ -n "$dir" ] || continue
+    for name in python3 python; do
+        if consider_python "$dir/$name"; then
+            break 2
+        fi
+    done
 done
+IFS=$OLD_IFS
+
+if [ -z "$PYTHON_BIN" ] && [ -n "$FALLBACK_PYTHON_BIN" ]; then
+    PYTHON_BIN=$FALLBACK_PYTHON_BIN
+fi
 
 if [ -z "$PYTHON_BIN" ]; then
     if [ -n "$FOUND_OLD_VERSION" ]; then

@@ -7,7 +7,7 @@ NachaLibre takes a payroll spreadsheet (saved as a `.csv` file) and turns it int
 ## Before You Start
 
 You need:
-1. **Python 3.10 or newer** installed on your computer (download from [python.org/downloads](https://www.python.org/downloads/) — on Windows, check **"Add python.exe to PATH"** during installation).
+1. **Python 3.10 or newer** installed on your computer (download from [python.org/downloads](https://www.python.org/downloads/) — on Windows, check **"Add python.exe to PATH"** during installation). On Linux, ensure Tk support (`tk` / `python3-tk`) is installed if you want to use the graphical interface; the launchers automatically prefer a Python installation with `tkinter` available and fall back to CLI mode otherwise.
 2. **Your payroll spreadsheet** saved as a `.csv` file (for example, from Microsoft Excel, LibreOffice Calc, Apple Numbers, or Google Sheets).
 3. **Your company bank details** (your bank name, company name, routing number, and funding account number).
 
@@ -19,14 +19,23 @@ You need:
 
 ## Step 1: Prepare Your Settings (First-Time Setup)
 
+You can configure your settings directly in the **NachaLibre GUI** (recommended) or by editing the `.ini` file in a text editor:
+
+### Option A: Configure via the GUI (Recommended)
+1. Launch NachaLibre using `./Launchers/NachaLibre.sh` (macOS/Linux), `Launchers\NachaLibre.bat` (Windows), or `python3 -m nachalibre`.
+2. If no settings file exists yet, NachaLibre creates `ScriptFiles/DefaultSettingsFile.ini` automatically and opens the GUI with a prompt to review your settings.
+3. Fill in your files, bank details, and schedule dates in the window (hover over any label, field, or button for a quick tooltip explanation).
+4. **Recommended:** Click **Save As...** in the **Active Settings (.ini)** bar to save your personal configuration as `ScriptFiles/CustomSettingsFile.ini`. Future launches automatically load `CustomSettingsFile.ini` instead of `DefaultSettingsFile.ini`.
+5. Click **Finalize Settings** anytime to validate your entries and save them to the active `.ini` file.
+
+### Option B: Edit the `.ini` File Manually
 1. Open your terminal / Command Prompt inside the `NachaLibre` folder.
 2. Create the default settings file (if one doesn't already exist):
    ```bash
    ./Launchers/NachaLibre.sh --init-config
    ```
    *(On Windows, use `Launchers\NachaLibre.bat --init-config`. You can also run `python3 -m nachalibre --init-config` or `python -m nachalibre --init-config` directly.)*
-3. Open `ScriptFiles/DefaultSettingsFile.ini` in Notepad, TextEdit, or any text editor.
-4. **Recommended:** Make a copy of `DefaultSettingsFile.ini` in the same `ScriptFiles` folder and name it `CustomSettingsFile.ini`, then edit `CustomSettingsFile.ini`. That way, your personal settings stay safe and separate from the defaults.
+3. Open `ScriptFiles/DefaultSettingsFile.ini` in Notepad, TextEdit, or any text editor (or copy it to `ScriptFiles/CustomSettingsFile.ini` and edit that copy).
 
 ### Settings to Fill In
 
@@ -76,26 +85,42 @@ Save/export your spreadsheet as a `.csv` file (for example, inside `SourceCSVs/`
 
 ## Step 3: Preview and Create Your `.ach` File
 
-### A. Do a Practice Check First (`--dry-run`)
-Before creating any files, test your spreadsheet for typos or formatting errors:
-```bash
-python3 -m nachalibre --dry-run
-```
-This checks every row, shows the employee count, total dollar amount, and dates, and tells you right away if anything needs fixing—without writing any files.
+### A. Using the Graphical Interface (Default)
+Run `./Launchers/NachaLibre.sh`, `Launchers\NachaLibre.bat`, or `python3 -m nachalibre` with no conversion flags (or pass `--gui` / run `nachalibre-gui`) to open the Tkinter GUI:
 
-### B. Generate the `.ach` File
-When everything looks right, run:
-```bash
-./Launchers/NachaLibre.sh
-```
-*(Or `Launchers\NachaLibre.bat` on Windows / `python3 -m nachalibre`.)*
+1. **Active Settings (`.ini`)**: Shows which `.ini` file is loaded. Use **Load .ini...**, **Save As...**, or **Reload** to switch or revert settings files.
+2. **Payroll Files**:
+   - Click **Browse CSV...** (or type a path) to select your input payroll `.csv` file.
+   - Set the **Output ACH File** using **Browse File...** (exact `.ach` path), **Folder...** (output folder with automatic timestamped filename), or **Auto Name** (`YYYYMMDDHHMMSS - <CSVName>.ach`).
+3. **Bank & Company Settings**: Edit **Bank Name**, **Company Name**, **Statement Company Name**, **Max Payroll Amount ($)**, **Routing Number**, **Account Number**, **Tax EIN**, and **File ID Modifier** (`A`–`Z` / `0`–`9`).
+4. **Schedule & Calendar Dates**: Type dates in `YYYY-MM-DD` format or click **Calendar...** next to **Pay Period Start Date**, **Pay Period End Date**, **Payday Date**, and **Transaction Settlement Date** to pick dates from a popup calendar. Live day-of-week and day-offset hints update automatically, and offsets are saved back to `.ini` relative to today.
+5. **Dry Run (Optional Practice Check)**: Check **Dry Run** to validate your CSV and preview totals without writing an `.ach` file or log entries.
+6. **Finalize or Convert**:
+   - Click **Finalize Settings** to validate your inputs, save them to the active `.ini` file, and view a summary of saved settings.
+   - Click **Run CSV to ACH Conversion** to validate both your settings and CSV rows, review a confirmation window summarizing all chosen settings and calculated payroll totals (including any Max Payroll Amount warning), choose whether to save modified settings to `.ini`, and generate the `.ach` file.
 
-When run interactively, NachaLibre displays the current **Pay Period Begin**, **Pay Period End**, **Payday**, and **Transaction Date** and asks:
-```text
-Are these dates correct? [Y/n]:
-```
-- Press **Enter** (or `y`) if they look good.
-- Enter `n` to type replacement dates in **`YYYYMMDD`** format (or press Enter on any line to keep that date as-is), confirm the updated dates, and automatically save the recalculated day offsets back to your active `.ini` settings file for future runs.
+*(Tip: Hover your mouse over any label, field, checkbox, or button in the GUI for a brief tooltip explaining what it does.)*
+
+### B. Using the Command-Line Interface (`--cli` / Flags)
+If you prefer the terminal—or on headless systems without Tk/a graphical display—NachaLibre also supports full CLI operation:
+
+- **Do a practice check first (`--dry-run`)**:
+  ```bash
+  python3 -m nachalibre --dry-run
+  ```
+  This checks every row, shows the employee count, total dollar amount, and dates, and tells you right away if anything needs fixing—without writing any files.
+
+- **Run interactively in CLI mode (`--cli`)**:
+  ```bash
+  ./Launchers/NachaLibre.sh --cli
+  ```
+  *(Or `Launchers\NachaLibre.bat --cli` on Windows / `python3 -m nachalibre --cli`.)*
+  When run interactively in CLI mode, NachaLibre displays the current **Pay Period Begin**, **Pay Period End**, **Payday**, and **Transaction Date** and asks:
+  ```text
+  Are these dates correct? [Y/n]:
+  ```
+  - Press **Enter** (or `y`) if they look good.
+  - Enter `n` to type replacement dates in **`YYYYMMDD`** format (or press Enter on any line to keep that date as-is), confirm the updated dates, and automatically save the recalculated day offsets back to your active `.ini` settings file for future runs.
 
 Your new file will be saved in `NachaOutput/` with a timestamped name like:
 ```text
@@ -103,7 +128,7 @@ NachaOutput/20261206214100 - SampleCSV.ach
 ```
 *(The date and time at the start makes it easy to keep track of past payroll runs.)*
 
-### Useful Everyday Options
+### Useful CLI Options
 
 - **Skip the date confirmation prompt** (for automated scripts or when you already know the offsets are right):
   ```bash

@@ -1,4 +1,4 @@
-"""Settings loading and default INI generation for NachaLibre."""
+# Settings loading and default INI generation for NachaLibre.
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ SCRIPT_AUTHOR = "TrevorLaneRay"
 
 
 def _decode_text_with_meta(raw: bytes) -> tuple[str, str, bytes]:
-    """Decode bytes and return ``(text, encoding_name, bom_bytes)``."""
+    # Decode bytes and return "(text, encoding_name, bom_bytes)".
     if raw.startswith(codecs.BOM_UTF16_LE):
         return raw[len(codecs.BOM_UTF16_LE) :].decode("utf-16-le"), "utf-16-le", codecs.BOM_UTF16_LE
     if raw.startswith(codecs.BOM_UTF16_BE):
@@ -31,20 +31,20 @@ def _decode_text_with_meta(raw: bytes) -> tuple[str, str, bytes]:
 
 
 def read_text_auto(path: Path) -> str:
-    """Read a text file supporting UTF-8, UTF-16 (Windows INI/Excel), and CP1252."""
+    # Read a text file supporting UTF-8, UTF-16 (Windows INI/Excel), and CP1252.
     text, _, _ = _decode_text_with_meta(path.read_bytes())
     return text
 
 
 def normalize_ini_path(raw_path: str) -> Path:
-    """Convert a Windows- or POSIX-style relative path string into a local Path."""
+    # Convert a Windows- or POSIX-style relative path string into a local Path.
     cleaned = raw_path.strip().replace("\\", "/")
     return Path(cleaned)
 
 
 @dataclass(frozen=True)
 class Settings:
-    """Resolved application configuration loaded from an INI settings file."""
+    # Resolved application configuration loaded from an INI settings file.
 
     settings_file: Path
     newly_created: bool
@@ -69,14 +69,16 @@ class Settings:
     pay_period_end_offset: int
     payday_offset: int
     transaction_day_offset: int
+    gui_theme: str = "light"
 
     @property
     def csv_path(self) -> Path:
-        """Full path to the configured input CSV file."""
+        # Full path to the configured input CSV file.
         return self.csv_folder / self.csv_filename
 
 
 def _default_ini_sections(now: datetime | None = None) -> dict[str, dict[str, str]]:
+    # This is the single source of defaults used by new files and missing-key fallback.
     timestamp = (now or datetime.now()).strftime("%Y%m%d%H%M%S")
     return {
         "SettingsInfo": {
@@ -87,6 +89,7 @@ def _default_ini_sections(now: datetime | None = None) -> dict[str, dict[str, st
         "ScriptSettings": {
             "SettingsFileLocation": "ScriptFiles\\CustomSettingsFile.ini",
             "ScriptLogFileLocation": "ScriptLogs\\ScriptLog.log",
+            "GUITheme": "light",
         },
         "PayrollSettings": {
             "CSVFileFolderName": "SourceCSVs",
@@ -115,7 +118,7 @@ def _default_ini_sections(now: datetime | None = None) -> dict[str, dict[str, st
 
 
 def write_default_settings_file(path: Path, now: datetime | None = None) -> None:
-    """Create a default INI settings file at ``path``."""
+    # Create a default INI settings file at "path".
     path.parent.mkdir(parents=True, exist_ok=True)
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str  # preserve PascalCase key names
@@ -126,13 +129,20 @@ def write_default_settings_file(path: Path, now: datetime | None = None) -> None
 
 
 def _read_ini(path: Path) -> configparser.ConfigParser:
+    # Read one INI while preserving exact key spelling such as PayPeriodBeginOffset.
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str
     parser.read_string(read_text_auto(path), source=str(path))
     return parser
 
 
+def _normalize_theme(raw: str) -> str:
+    # Accept only the supported GUI themes, with light as the safe fallback.
+    return "dark" if raw.strip().lower() == "dark" else "light"
+
+
 def _parse_int(value: str, key: str) -> int:
+    # Convert an INI integer and add the setting name to any error message.
     try:
         return int(value.strip())
     except ValueError as exc:
@@ -140,6 +150,7 @@ def _parse_int(value: str, key: str) -> int:
 
 
 def _parse_decimal(value: str, key: str) -> Decimal:
+    # Parse currency-style amounts without allowing an invalid/partial Decimal.
     cleaned = value.strip().replace("$", "").replace(",", "")
     try:
         return Decimal(cleaned)
@@ -151,19 +162,20 @@ def load_settings(
     config_path: Path | None = None,
     base_dir: Path | None = None,
 ) -> Settings:
-    """Load settings from ``config_path`` or resolve Default/Custom INI files.
+    """Load settings from "config_path" or resolve Default/Custom INI files.
 
-    Mirrors ``LoadSettingsFile.ahk``:
-    - If ``config_path`` is provided, loads directly from it (erroring if missing).
-    - Otherwise looks for ``ScriptFiles/DefaultSettingsFile.ini`` relative to ``base_dir``.
-      If missing, creates it with defaults and sets ``newly_created=True``.
-    - If ``DefaultSettingsFile.ini`` specifies a different ``SettingsFileLocation`` that
+    Mirrors "LoadSettingsFile.ahk":
+    - If "config_path" is provided, loads directly from it (erroring if missing).
+    - Otherwise looks for "ScriptFiles/DefaultSettingsFile.ini" relative to "base_dir".
+      If missing, creates it with defaults and sets "newly_created=True".
+    - If "DefaultSettingsFile.ini" specifies a different "SettingsFileLocation" that
       exists on disk, loads from that custom INI file instead.
     """
     root = base_dir or Path.cwd()
     defaults = _default_ini_sections()
 
     def resolve(rel_or_abs: Path) -> Path:
+        # Relative locations are based on the application folder, not the shell's current directory, so results stay stable when NachaLibre is launched elsewhere.
         return rel_or_abs if rel_or_abs.is_absolute() else root / rel_or_abs
 
     newly_created = False
@@ -190,6 +202,7 @@ def load_settings(
     parser = _read_ini(active_path)
 
     def get_val(section: str, key: str) -> str:
+        # The defaults dictionary supplies values for missing keys in older INI files.
         return parser.get(section, key, fallback=defaults[section][key]).strip()
 
     return Settings(
@@ -222,6 +235,7 @@ def load_settings(
         transaction_day_offset=_parse_int(
             get_val("TransactionSettings", "TransactionDayOffset"), "TransactionDayOffset"
         ),
+        gui_theme=_normalize_theme(get_val("ScriptSettings", "GUITheme")),
     )
 
 
@@ -230,7 +244,7 @@ _KEY_VALUE_RE = re.compile(r"^(\s*)([^=;#\s][^=]*?)(\s*=\s*)(.*)$")
 
 
 def format_ini_path(path: Path, base_dir: Path | None = None) -> str:
-    """Format a Path for INI storage, keeping paths inside ``base_dir`` relative."""
+    # Format a Path for INI storage, keeping paths inside "base_dir" relative.
     root = (base_dir or Path.cwd()).resolve()
     resolved = path if path.is_absolute() else (root / path)
     try:
@@ -244,9 +258,9 @@ def update_settings_file(
     settings_file: Path,
     section_updates: Mapping[str, Mapping[str, str]],
 ) -> None:
-    """Update INI sections/keys in ``settings_file`` in place.
+    """Update INI sections/keys in "settings_file" in place.
 
-    Creates a default settings file first if ``settings_file`` does not yet exist.
+    Creates a default settings file first if "settings_file" does not yet exist.
     Preserves the file's original encoding/BOM, line endings, comments, and
     untouched sections/keys.
     """
@@ -257,6 +271,7 @@ def update_settings_file(
     newline = "\r\n" if "\r\n" in text else "\n"
     raw_lines = text.splitlines(keepends=True)
 
+    # Track only requested keys, then remove each one as it is replaced. Any remaining keys are appended later, preserving unrelated INI content.
     remaining_by_section: dict[str, dict[str, str]] = {
         section: dict(values) for section, values in section_updates.items() if values
     }
@@ -332,13 +347,16 @@ def save_settings(
     *,
     base_dir: Path | None = None,
 ) -> Settings:
-    """Persist editable payroll, bank, and transaction settings to an INI file."""
+    # Persist editable payroll, bank, and transaction settings to an INI file.
     dest = target_path or settings.settings_file
     if not dest.exists() and settings.settings_file.is_file() and dest != settings.settings_file:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(settings.settings_file.read_bytes())
 
     section_updates = {
+        "ScriptSettings": {
+            "GUITheme": _normalize_theme(settings.gui_theme),
+        },
         "PayrollSettings": {
             "CSVFileFolderName": format_ini_path(settings.csv_folder, base_dir=base_dir),
             "CSVFileName": settings.csv_filename,
@@ -375,7 +393,7 @@ def update_transaction_offsets(
     payday_offset: int,
     transaction_day_offset: int,
 ) -> None:
-    """Update ``[TransactionSettings]`` offsets in ``settings_file`` in place.
+    """Update "[TransactionSettings]" offsets in "settings_file" in place.
 
     Preserves the file's original encoding/BOM, line endings, comments, and other sections.
     """

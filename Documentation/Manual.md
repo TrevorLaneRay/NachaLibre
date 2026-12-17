@@ -88,7 +88,7 @@ Save/export your spreadsheet as a `.csv` file (for example, inside `SourceCSVs/`
 ### A. Using the Graphical Interface (Default)
 Run `./Launchers/NachaLibre.sh`, `Launchers\NachaLibre.bat`, or `python3 -m nachalibre` with no conversion flags (or pass `--gui` / run `nachalibre-gui`) to open the Tkinter GUI:
 
-1. **Active Settings (`.ini`)**: Shows which `.ini` file is loaded. Use **Load .ini...**, **Save As...**, or **Reload** to switch or revert settings files.
+1. **Active Settings (`.ini`)**: Shows which `.ini` file is loaded. Use **Load .ini...**, **Save As...**, or **Reload** to switch or revert settings files, and click **Dark Mode** / **Light Mode** to toggle the GUI theme (saved to `GUITheme` in your `.ini` file).
 2. **Payroll Files**:
    - Click **Browse CSV...** (or type a path) to select your input payroll `.csv` file.
    - Set the **Output ACH File** using **Browse File...** (exact `.ach` path), **Folder...** (output folder with automatic timestamped filename), or **Auto Name** (`YYYYMMDDHHMMSS - <CSVName>.ach`).

@@ -1,4 +1,4 @@
-"""Tkinter graphical interface for configuring settings and converting CSV to ACH."""
+# Tkinter graphical interface for configuring settings and converting CSV to ACH.
 
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from .config import (
     Settings,
     load_settings,
     save_settings,
+    update_settings_file,
 )
 from .csv_reader import CSVValidationError, PayrollEntry, read_csv_file
 from .logger import EventLogger
@@ -30,12 +31,67 @@ if TYPE_CHECKING:
 
 
 class TkUnavailableError(RuntimeError):
-    """Raised when Tkinter or a graphical display is unavailable."""
+    # Raised when Tkinter or a graphical display is unavailable.
+    pass
+
+
+LIGHT_PALETTE: dict[str, str] = {
+    "bg": "#f3f4f6",
+    "surface": "#ffffff",
+    "input_bg": "#ffffff",
+    "input_fg": "#111827",
+    "fg": "#111827",
+    "muted_fg": "#4b5563",
+    "border": "#d1d5db",
+    "button_bg": "#e5e7eb",
+    "button_active_bg": "#d1d5db",
+    "accent_bg": "#1f6feb",
+    "accent_fg": "#ffffff",
+    "today_bg": "#dbeafe",
+    "today_fg": "#0b3d91",
+    "other_month_fg": "#9ca3af",
+    "status_fg": "#1f2937",
+    "error_fg": "#b91c1c",
+    "tooltip_bg": "#fffbeb",
+    "tooltip_fg": "#1f2937",
+    "tooltip_border": "#d1d5db",
+    "select_bg": "#2563eb",
+    "select_fg": "#ffffff",
+}
+
+DARK_PALETTE: dict[str, str] = {
+    "bg": "#18181b",
+    "surface": "#27272a",
+    "input_bg": "#1f1f23",
+    "input_fg": "#f4f4f5",
+    "fg": "#f4f4f5",
+    "muted_fg": "#a1a1aa",
+    "border": "#3f3f46",
+    "button_bg": "#3f3f46",
+    "button_active_bg": "#52525b",
+    "accent_bg": "#3b82f6",
+    "accent_fg": "#ffffff",
+    "today_bg": "#1e3a8a",
+    "today_fg": "#bfdbfe",
+    "other_month_fg": "#71717a",
+    "status_fg": "#e4e4e7",
+    "error_fg": "#f87171",
+    "tooltip_bg": "#27272a",
+    "tooltip_fg": "#f4f4f5",
+    "tooltip_border": "#52525b",
+    "select_bg": "#3b82f6",
+    "select_fg": "#ffffff",
+}
+
+
+def get_theme_palette(theme: str) -> dict[str, str]:
+    # Return the color palette dictionary for "light" or "dark" mode.
+    return DARK_PALETTE if theme.strip().lower() == "dark" else LIGHT_PALETTE
 
 
 @dataclass(frozen=True)
 class GuiFormData:
-    """Raw string/boolean values held by the GUI form widgets."""
+    # Raw string/boolean values held by the GUI form widgets.
 
     csv_filepath: str
     output_ach_filepath: str
@@ -56,7 +112,7 @@ class GuiFormData:
 
 @dataclass(frozen=True)
 class ValidatedGuiState:
-    """Validated form state ready for saving to INI and/or building NACHA."""
+    # Validated form state ready for saving to INI and/or building NACHA.
 
     settings: Settings
     csv_path: Path
@@ -70,7 +126,7 @@ class ValidatedGuiState:
 
 
 def build_default_ach_path(nacha_folder: Path, csv_path: Path, now: datetime) -> Path:
-    """Return the default timestamped ACH output filepath."""
+    # Return the default timestamped ACH output filepath.
     return nacha_folder / f"{now:%Y%m%d%H%M%S} - {csv_path.stem}.ach"
 
 
@@ -80,7 +136,7 @@ def form_data_from_settings(
     today: date | None = None,
     now: datetime | None = None,
 ) -> GuiFormData:
-    """Populate initial GUI form fields from a loaded ``Settings`` instance."""
+    # Populate initial GUI form fields from a loaded "Settings" instance.
     current_now = now or datetime.now()
     ref_today = today or current_now.date()
 
@@ -112,7 +168,7 @@ def form_data_from_settings(
 
 
 def parse_gui_date(raw: str, label: str) -> date:
-    """Parse a date string entered in ``YYYY-MM-DD`` or ``YYYYMMDD`` format."""
+    # Parse a date string entered in "YYYY-MM-DD" or "YYYYMMDD" format.
     cleaned = raw.strip()
     if not cleaned:
         raise ValueError(f"{label} is required (YYYY-MM-DD).")
@@ -125,7 +181,7 @@ def parse_gui_date(raw: str, label: str) -> date:
 
 
 def format_date_hint(raw: str, today: date) -> str:
-    """Format a live day-of-week and offset hint for a date field."""
+    # Format a live day-of-week and offset hint for a date field.
     try:
         dt = parse_gui_date(raw, "Date")
     except ValueError:
@@ -142,7 +198,7 @@ def _resolve_gui_output_path(
     *,
     base_dir: Path | None = None,
 ) -> tuple[Path, Path]:
-    """Return ``(resolved_ach_file, nacha_folder)`` from user output input."""
+    # Return "(resolved_ach_file, nacha_folder)" from user output input.
     cleaned = raw_output.strip()
     if not cleaned:
         raise ValueError("Output ACH filepath is required.")
@@ -169,7 +225,7 @@ def validate_form_data(
     base_dir: Path | None = None,
     require_existing_csv: bool = False,
 ) -> tuple[ValidatedGuiState, list[str]]:
-    """Validate all GUI inputs and construct an updated ``Settings`` object."""
+    # Validate all GUI inputs and construct an updated "Settings" object.
     current_now = now or datetime.now()
     ref_today = today or current_now.date()
 
@@ -317,7 +373,7 @@ def format_settings_summary(
     saved_to: Path | None = None,
     written_output: Path | None = None,
 ) -> str:
-    """Build a human-readable summary of chosen settings and optional conversion totals."""
+    # Build a human-readable summary of chosen settings and optional conversion totals.
     s = state.settings
     lines: list[str] = []
 
@@ -386,7 +442,7 @@ def format_settings_summary(
 
 @dataclass(frozen=True)
 class GuiConversionOutcome:
-    """Result of executing a confirmed GUI conversion."""
+    # Result of executing a confirmed GUI conversion.
 
     settings: Settings
     result: NachaBuildResult
@@ -403,7 +459,7 @@ def execute_gui_conversion(
     launch_time: datetime | None = None,
     base_dir: Path | None = None,
 ) -> GuiConversionOutcome:
-    """Persist settings (if requested), write the NACHA output file, and log the run."""
+    # Persist settings (if requested), write the NACHA output file, and log the run.
     active_settings = (
         save_settings(state.settings, base_dir=base_dir) if save_to_ini else state.settings
     )
@@ -452,7 +508,7 @@ def execute_gui_conversion(
 
 
 def _import_tk():
-    """Import tkinter modules lazily and raise ``TkUnavailableError`` if unavailable."""
+    # Import tkinter modules lazily and raise "TkUnavailableError" if unavailable.
     try:
         import tkinter as tk
         from tkinter import filedialog, messagebox, ttk
@@ -460,12 +516,13 @@ def _import_tk():
         raise TkUnavailableError(
             "Tkinter is not available in this Python environment. "
             "Install Python with Tk support (e.g. 'tk' / 'python3-tk') or run with --cli."
+            # TODO: Maybe provide a friendly way to prompt the user to install Tkinter if it's missing? Or do it automatically?
         ) from exc
     return tk, ttk, filedialog, messagebox
 
 
 def _open_folder_in_explorer(folder: Path) -> None:
-    """Best-effort open ``folder`` in the OS file manager."""
+    # Best-effort open "folder" in the OS file manager.
     target = str(folder)
     system = platform.system()
     if system == "Windows":
@@ -477,6 +534,7 @@ def _open_folder_in_explorer(folder: Path) -> None:
 
 
 def _center_window(win: tk.Misc, parent: tk.Misc | None = None) -> None:
+    # Place a Tkinter dialog in the center of its parent or the screen.
     win.update_idletasks()
     width = win.winfo_reqwidth()
     height = win.winfo_reqheight()
@@ -496,12 +554,20 @@ def _center_window(win: tk.Misc, parent: tk.Misc | None = None) -> None:
 
 
 class _ToolTip:  # pragma: no cover - requires display
-    """Delayed hover tooltip for Tkinter/ttk widgets."""
+    # Delayed hover tooltip for Tkinter/ttk widgets.
 
-    def __init__(self, widget: tk.Misc, text: str, *, delay_ms: int = 450) -> None:
+    def __init__(
+        self,
+        widget: tk.Misc,
+        text: str,
+        *,
+        delay_ms: int = 450,
+        palette_getter: Callable[[], dict[str, str]] | None = None,
+    ) -> None:
         self._widget = widget
         self.text = text
         self._delay_ms = delay_ms
+        self._palette_getter = palette_getter or (lambda: LIGHT_PALETTE)
         self._after_id: str | None = None
         self._poll_id: str | None = None
         self._tip_window: tk.Toplevel | None = None
@@ -512,6 +578,7 @@ class _ToolTip:  # pragma: no cover - requires display
         widget.bind("<Destroy>", self._cancel_and_hide, add="+")
 
     def _schedule(self, _event: object = None) -> None:
+        # A timer keeps tooltips from flashing while the pointer crosses controls.
         self._cancel()
         self._after_id = self._widget.after(self._delay_ms, self.show)
 
@@ -543,8 +610,8 @@ class _ToolTip:  # pragma: no cover - requires display
         return rx <= px < rx + rw and ry <= py < ry + rh
 
     def _on_leave(self, _event: object = None) -> None:
-        # On Wayland/XWayland, mapping an overrideredirect tooltip can emit a
-        # synthetic <Leave> even while the pointer remains over the widget.
+        # On Wayland/XWayland, mapping an overrideredirect tooltip can emit a synthetic <Leave> even while the pointer remains over the widget.
+        # This results in the tooltip flickering into existence, then immediately disappearing. So we check if the pointer is still inside the widget before hiding.
         if self._tip_window is not None and self._is_pointer_inside_widget():
             return
         self._cancel_and_hide()
@@ -576,13 +643,15 @@ class _ToolTip:  # pragma: no cover - requires display
             except tk.TclError:
                 pass
 
+        palette = self._palette_getter()
+        tip.configure(background=palette["tooltip_border"])
         label = tk.Label(
             tip,
             text=self.text,
             justify="left",
             wraplength=340,
-            background="#fffbeb",
-            foreground="#1f2937",
+            background=palette["tooltip_bg"],
+            foreground=palette["tooltip_fg"],
             relief="solid",
             borderwidth=1,
             padx=8,
@@ -619,8 +688,8 @@ class _ToolTip:  # pragma: no cover - requires display
 
 
 class _CalendarPickerDialog:  # pragma: no cover - requires display
-    """Modal month-grid calendar dialog built with standard-library ``calendar`` + ``tkinter``."""
-
+    # Modal month-grid calendar dialog built with standard-library "calendar" + "tkinter".
+    # TODO: Maybe implement some sort of visual highlighting for specific dates if they're a bank holiday? And/or the day preceeding a bank holiday?
     def __init__(
         self,
         parent: tk.Misc,
@@ -629,6 +698,7 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
         initial_date: date,
         today: date,
         on_select: Callable[[date], None],
+        palette: dict[str, str] | None = None,
     ) -> None:
         tk, ttk, _, _ = _import_tk()
         self._tk = tk
@@ -638,10 +708,12 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
         self._selected = initial_date
         self._year = initial_date.year
         self._month = initial_date.month
+        self._palette = palette or LIGHT_PALETTE
         self._cal = calendar.Calendar(firstweekday=calendar.SUNDAY)
 
         self.win = tk.Toplevel(parent)
         self.win.title(title)
+        self.win.configure(background=self._palette["bg"])
         self.win.resizable(False, False)
         self.win.transient(parent)
         self.win.grab_set()
@@ -654,18 +726,18 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
 
         prev_yr_btn = ttk.Button(nav, text="<<", width=3, command=lambda: self._shift_year(-1))
         prev_yr_btn.pack(side="left")
-        _ToolTip(prev_yr_btn, "Previous year")
+        _ToolTip(prev_yr_btn, "Previous year", palette_getter=lambda: self._palette)
         prev_mo_btn = ttk.Button(nav, text="<", width=3, command=lambda: self._shift_month(-1))
         prev_mo_btn.pack(side="left", padx=(2, 0))
-        _ToolTip(prev_mo_btn, "Previous month")
+        _ToolTip(prev_mo_btn, "Previous month", palette_getter=lambda: self._palette)
         self._month_label = ttk.Label(nav, text="", anchor="center", font=("TkDefaultFont", 10, "bold"))
         self._month_label.pack(side="left", fill="x", expand=True, padx=6)
         next_yr_btn = ttk.Button(nav, text=">>", width=3, command=lambda: self._shift_year(1))
         next_yr_btn.pack(side="right")
-        _ToolTip(next_yr_btn, "Next year")
+        _ToolTip(next_yr_btn, "Next year", palette_getter=lambda: self._palette)
         next_mo_btn = ttk.Button(nav, text=">", width=3, command=lambda: self._shift_month(1))
         next_mo_btn.pack(side="right", padx=(0, 2))
-        _ToolTip(next_mo_btn, "Next month")
+        _ToolTip(next_mo_btn, "Next month", palette_getter=lambda: self._palette)
 
         self._grid = ttk.Frame(container)
         self._grid.pack(fill="both", expand=True)
@@ -683,6 +755,7 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
                     width=3,
                     relief="flat",
                     bd=1,
+                    highlightthickness=0,
                     cursor="hand2",
                 )
                 btn.grid(row=row_idx, column=col_idx, padx=1, pady=1, sticky="nsew")
@@ -692,10 +765,10 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
         footer.pack(fill="x", pady=(8, 0))
         today_btn = ttk.Button(footer, text="Today", command=self._pick_today)
         today_btn.pack(side="left")
-        _ToolTip(today_btn, "Select today's date")
+        _ToolTip(today_btn, "Select today's date", palette_getter=lambda: self._palette)
         cancel_btn = ttk.Button(footer, text="Cancel", command=self.win.destroy)
         cancel_btn.pack(side="right")
-        _ToolTip(cancel_btn, "Close the calendar without changing the date")
+        _ToolTip(cancel_btn, "Close the calendar without changing the date", palette_getter=lambda: self._palette)
 
         self.win.bind("<Escape>", lambda _e: self.win.destroy())
         self._render()
@@ -726,6 +799,7 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
         self.win.destroy()
 
     def _render(self) -> None:
+        # Draw 42 calendar cells so the grid size stays constant across months.
         month_name = calendar.month_name[self._month]
         self._month_label.configure(text=f"{month_name} {self._year}")
 
@@ -735,25 +809,25 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
             dates.append(dates[-1] + timedelta(days=1))
         dates = dates[:42]
 
-        default_bg = self.win.cget("bg")
+        p = self._palette
         for btn, cell_date in zip(self._day_buttons, dates):
             in_month = cell_date.month == self._month
             is_selected = cell_date == self._selected
             is_today = cell_date == self._today
 
-            bg = default_bg
-            fg = "#111111" if in_month else "#888888"
+            bg = p["bg"]
+            fg = p["fg"] if in_month else p["other_month_fg"]
             relief = "flat"
             font = ("TkDefaultFont", 9)
 
             if is_selected:
-                bg = "#1f6feb"
-                fg = "#ffffff"
+                bg = p["accent_bg"]
+                fg = p["accent_fg"]
                 relief = "solid"
                 font = ("TkDefaultFont", 9, "bold")
             elif is_today:
-                bg = "#dbeafe"
-                fg = "#0b3d91"
+                bg = p["today_bg"]
+                fg = p["today_fg"]
                 relief = "ridge"
                 font = ("TkDefaultFont", 9, "bold")
 
@@ -761,8 +835,8 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
                 text=str(cell_date.day),
                 bg=bg,
                 fg=fg,
-                activebackground="#3b82f6",
-                activeforeground="#ffffff",
+                activebackground=p["accent_bg"],
+                activeforeground=p["accent_fg"],
                 relief=relief,
                 font=font,
                 command=lambda d=cell_date: self._choose(d),
@@ -770,7 +844,7 @@ class _CalendarPickerDialog:  # pragma: no cover - requires display
 
 
 class _SummaryDialog:  # pragma: no cover - requires display
-    """Modal summary dialog for settings confirmation and conversion results."""
+    # Modal summary dialog for settings confirmation and conversion results.
 
     def __init__(
         self,
@@ -784,12 +858,15 @@ class _SummaryDialog:  # pragma: no cover - requires display
         save_ini_var: tk.BooleanVar | None = None,
         save_ini_label: str | None = None,
         extra_folder_to_open: Path | None = None,
+        palette: dict[str, str] | None = None,
     ) -> None:
         tk, ttk, _, _ = _import_tk()
         self.confirmed = False
+        p = palette or LIGHT_PALETTE
 
         self.win = tk.Toplevel(parent)
         self.win.title(title)
+        self.win.configure(background=p["bg"])
         self.win.minsize(560, 420)
         self.win.transient(parent)
         self.win.grab_set()
@@ -812,6 +889,15 @@ class _SummaryDialog:  # pragma: no cover - requires display
             padx=8,
             pady=8,
             font=("TkFixedFont", 9),
+            background=p["input_bg"],
+            foreground=p["input_fg"],
+            insertbackground=p["input_fg"],
+            selectbackground=p["select_bg"],
+            selectforeground=p["select_fg"],
+            highlightthickness=1,
+            highlightbackground=p["border"],
+            highlightcolor=p["border"],
+            relief="flat",
         )
         scrollbar = ttk.Scrollbar(text_frame, orient="vertical", command=text_widget.yview)
         text_widget.configure(yscrollcommand=scrollbar.set)
@@ -855,7 +941,7 @@ class _SummaryDialog:  # pragma: no cover - requires display
 
 
 class NachaLibreApp:  # pragma: no cover - requires display
-    """Main Tkinter application window for NachaLibre."""
+    # Main Tkinter application window for NachaLibre.
 
     def __init__(
         self,
@@ -885,6 +971,9 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._date_hint_labels: dict[str, ttk.Label] = {}
         self._tooltips: list[_ToolTip] = []
         self._last_auto_output = ""
+        self._theme = "dark" if settings.gui_theme == "dark" else "light"
+        self._status_is_error = False
+        self._style = ttk.Style()
 
         self._build_ui()
         self._load_form_from_settings(self._settings)
@@ -904,9 +993,13 @@ class NachaLibreApp:  # pragma: no cover - requires display
         _center_window(self.root)
 
     def _apply_window_icon(self) -> None:
+        # Try theme-aware PNG/ICO icons and silently ignore unsupported platforms.
         icon_dir = Path(__file__).resolve().parent.parent / "ScriptIcons"
-        png_icon = icon_dir / "SourceImages" / "ScriptIconBlack.png"
-        ico_icon = icon_dir / "ActiveIcon.ico"
+        is_dark = getattr(self, "_theme", "light") == "dark"
+        png_name = "ScriptIconWhite.png" if is_dark else "ScriptIconBlack.png"
+        ico_name = "ScriptIconWhite.ico" if is_dark else "ScriptIconBlack.ico"
+        png_icon = icon_dir / "SourceImages" / png_name
+        ico_icon = icon_dir / ico_name
         try:
             if png_icon.is_file():
                 self._icon_image = self._tk.PhotoImage(file=str(png_icon))
@@ -916,8 +1009,128 @@ class NachaLibreApp:  # pragma: no cover - requires display
         except self._tk.TclError:
             pass
 
+    def _apply_theme(self, theme: str) -> None:
+        # Apply a named palette to all Tk and ttk widgets used by the main window.
+        self._theme = "dark" if theme == "dark" else "light"
+        p = get_theme_palette(self._theme)
+
+        try:
+            self._style.theme_use("clam")
+        except self._tk.TclError:
+            pass
+
+        self.root.configure(background=p["bg"])
+        if hasattr(self, "_canvas"):
+            self._canvas.configure(background=p["bg"])
+
+        self._style.configure("TFrame", background=p["bg"])
+        self._style.configure(
+            "TLabelframe",
+            background=p["bg"],
+            bordercolor=p["border"],
+            lightcolor=p["border"],
+            darkcolor=p["border"],
+        )
+        self._style.configure("TLabelframe.Label", background=p["bg"], foreground=p["fg"])
+        self._style.configure("TLabel", background=p["bg"], foreground=p["fg"])
+        self._style.configure(
+            "Status.TLabel",
+            background=p["bg"],
+            foreground=p["error_fg"] if self._status_is_error else p["status_fg"],
+        )
+        self._style.configure(
+            "TEntry",
+            fieldbackground=p["input_bg"],
+            foreground=p["input_fg"],
+            insertcolor=p["input_fg"],
+            bordercolor=p["border"],
+            lightcolor=p["border"],
+            darkcolor=p["border"],
+            selectbackground=p["select_bg"],
+            selectforeground=p["select_fg"],
+        )
+        self._style.configure(
+            "TCombobox",
+            fieldbackground=p["input_bg"],
+            background=p["button_bg"],
+            foreground=p["input_fg"],
+            arrowcolor=p["fg"],
+            bordercolor=p["border"],
+            lightcolor=p["border"],
+            darkcolor=p["border"],
+            selectbackground=p["select_bg"],
+            selectforeground=p["select_fg"],
+        )
+        self._style.map(
+            "TCombobox",
+            fieldbackground=[("readonly", p["input_bg"])],
+            foreground=[("readonly", p["input_fg"])],
+            selectbackground=[("readonly", p["input_bg"])],
+            selectforeground=[("readonly", p["input_fg"])],
+        )
+        self.root.option_add("*TCombobox*Listbox.background", p["input_bg"])
+        self.root.option_add("*TCombobox*Listbox.foreground", p["input_fg"])
+        self.root.option_add("*TCombobox*Listbox.selectBackground", p["select_bg"])
+        self.root.option_add("*TCombobox*Listbox.selectForeground", p["select_fg"])
+
+        self._style.configure(
+            "TButton",
+            background=p["button_bg"],
+            foreground=p["fg"],
+            bordercolor=p["border"],
+            lightcolor=p["border"],
+            darkcolor=p["border"],
+            focuscolor=p["accent_bg"],
+        )
+        self._style.map(
+            "TButton",
+            background=[("active", p["button_active_bg"]), ("pressed", p["button_active_bg"])],
+        )
+        self._style.configure(
+            "TCheckbutton",
+            background=p["bg"],
+            foreground=p["fg"],
+            indicatorbackground=p["input_bg"],
+            indicatorcolor=p["input_fg"],
+        )
+        self._style.map(
+            "TCheckbutton",
+            background=[("active", p["bg"])],
+            indicatorbackground=[("selected", p["accent_bg"]), ("active", p["button_bg"])],
+        )
+        self._style.configure(
+            "Vertical.TScrollbar",
+            background=p["button_bg"],
+            troughcolor=p["bg"],
+            bordercolor=p["border"],
+            arrowcolor=p["fg"],
+        )
+        self._style.map(
+            "Vertical.TScrollbar",
+            background=[("active", p["button_active_bg"])],
+        )
+
+        if hasattr(self, "_theme_btn_var"):
+            self._theme_btn_var.set("Light Mode" if self._theme == "dark" else "Dark Mode")
+        if hasattr(self, "_status_label"):
+            self._status_label.configure(style="Status.TLabel")
+
+        self._apply_window_icon()
+
+    def _on_toggle_theme(self) -> None:
+        # Theme is both a visual preference and a small setting worth saving immediately.
+        new_theme = "light" if self._theme == "dark" else "dark"
+        self._apply_theme(new_theme)
+        self._settings = dataclasses.replace(self._settings, gui_theme=new_theme)
+        if self._settings.settings_file.is_file():
+            update_settings_file(
+                self._settings.settings_file,
+                {"ScriptSettings": {"GUITheme": new_theme}},
+            )
+        self._set_status(f"Switched to {new_theme} mode.", is_error=False)
+
     def _add_tooltip(self, widget: tk.Misc, text: str) -> _ToolTip:
-        tip = _ToolTip(widget, text)
+        tip = _ToolTip(widget, text, palette_getter=lambda: get_theme_palette(self._theme))
         self._tooltips.append(tip)
         return tip
 
@@ -930,6 +1143,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
         outer.pack(fill="both", expand=True)
 
         canvas = tk.Canvas(outer, highlightthickness=0)
+        self._canvas = canvas
         v_scroll = ttk.Scrollbar(outer, orient="vertical", command=canvas.yview)
         canvas.configure(yscrollcommand=v_scroll.set)
         canvas.pack(side="left", fill="both", expand=True)
@@ -989,8 +1203,22 @@ class NachaLibreApp:  # pragma: no cover - requires display
         )
 
         reload_btn = ttk.Button(ini_frame, text="Reload", command=self._on_reload_ini)
-        reload_btn.grid(row=0, column=3, padx=(2, 0))
+        reload_btn.grid(row=0, column=3, padx=2)
         self._add_tooltip(reload_btn, "Discard unsaved edits in the form and reload values from the active .ini file.")
+
+        self._theme_btn_var = tk.StringVar(
+            value="Light Mode" if self._theme == "dark" else "Dark Mode"
+        )
+        theme_btn = ttk.Button(
+            ini_frame,
+            textvariable=self._theme_btn_var,
+            command=self._on_toggle_theme,
+        )
+        theme_btn.grid(row=0, column=4, padx=(6, 0))
+        self._add_tooltip(
+            theme_btn,
+            "Toggle the interface between Light Mode and Dark Mode (saved to your .ini settings).",
+        )
 
         # 2. Source CSV & Output ACH files
         files_frame = ttk.LabelFrame(main, text="Payroll Files", padding=10)
@@ -1165,6 +1393,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._status_label = ttk.Label(
             main,
             textvariable=self._status_var,
+            style="Status.TLabel",
             wraplength=700,
             justify="left",
         )
@@ -1197,7 +1426,9 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._add_tooltip(close_btn, "Close the NachaLibre window without running a conversion.")
 
     def _load_form_from_settings(self, settings: Settings) -> None:
+        # Reset every form widget from a Settings object and refresh derived date hints.
         self._settings = settings
+        self._apply_theme(settings.gui_theme)
         self._ini_path_var.set(str(settings.settings_file))
         form = form_data_from_settings(settings, today=self._today, now=self._launch_now)
         for field in dataclasses.fields(GuiFormData):
@@ -1211,6 +1442,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._last_auto_output = form.output_ach_filepath
 
     def _collect_form_data(self) -> GuiFormData:
+        # Snapshot the current Tkinter widget values into one immutable data object.
         return GuiFormData(
             csv_filepath=self._vars["csv_filepath"].get(),
             output_ach_filepath=self._vars["output_ach_filepath"].get(),
@@ -1234,8 +1466,14 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._date_hint_labels[key].configure(text=hint)
 
     def _set_status(self, message: str, *, is_error: bool) -> None:
+        self._status_is_error = is_error
         self._status_var.set(message)
-        self._status_label.configure(foreground="#b91c1c" if is_error else "#1f2937")
+        p = get_theme_palette(self._theme)
+        self._style.configure(
+            "Status.TLabel",
+            background=p["bg"],
+            foreground=p["error_fg"] if is_error else p["status_fg"],
+        )
 
     def _open_calendar_for(self, key: str, label_text: str) -> None:
         raw = self._vars[key].get()
@@ -1250,9 +1488,11 @@ class NachaLibreApp:  # pragma: no cover - requires display
             initial_date=initial,
             today=self._today,
             on_select=lambda chosen: self._vars[key].set(chosen.isoformat()),
+            palette=get_theme_palette(self._theme),
         )
 
     def _browse_csv(self) -> None:
+        # Choosing a new CSV may invalidate the old automatic output name; update it once.
         current = Path(self._vars["csv_filepath"].get().strip() or str(self._settings.csv_folder))
         initial_dir = current.parent if current.is_file() else (current if current.is_dir() else self._base_dir)
         selected = self._filedialog.askopenfilename(
@@ -1310,6 +1550,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
         self._last_auto_output = out_path
 
     def _on_load_ini(self) -> None:
+        # Loading another INI replaces the active settings and immediately repopulates the form.
         selected = self._filedialog.askopenfilename(
             parent=self.root,
             title="Load INI Settings File",
@@ -1368,6 +1609,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
             heading=f"Settings saved to {saved.settings_file.name}",
             summary_text=format_settings_summary(state, warnings=warnings, saved_to=saved.settings_file),
             confirm_label="OK",
+            palette=get_theme_palette(self._theme),
         )
 
     def _on_reload_ini(self) -> None:
@@ -1405,9 +1647,11 @@ class NachaLibreApp:  # pragma: no cover - requires display
             heading=f"Settings finalized and saved to {saved.settings_file.name}",
             summary_text=format_settings_summary(state, warnings=warnings, saved_to=saved.settings_file),
             confirm_label="OK",
+            palette=get_theme_palette(self._theme),
         )
 
     def _on_run_conversion(self) -> None:
+        # Validate fields and CSV first, build in memory, then ask for confirmation.
         run_now = datetime.now()
         try:
             state, warnings = validate_form_data(
@@ -1442,6 +1686,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
             cancel_label="Cancel",
             save_ini_var=save_ini_var,
             save_ini_label=f"Save these settings to {state.settings.settings_file.name}",
+            palette=get_theme_palette(self._theme),
         )
         if not confirm_dialog.confirmed:
             self._set_status("Conversion cancelled.", is_error=False)
@@ -1479,6 +1724,7 @@ class NachaLibreApp:  # pragma: no cover - requires display
             summary_text=outcome.completion_summary,
             confirm_label="Done",
             extra_folder_to_open=written_output.parent if written_output else None,
+            palette=get_theme_palette(self._theme),
         )
 
     def run(self) -> int:
@@ -1492,7 +1738,7 @@ def launch_gui(
     now: datetime | None = None,
     base_dir: Path | None = None,
 ) -> int:
-    """Launch the NachaLibre Tkinter GUI with ``settings`` loaded."""
+    # Launch the NachaLibre Tkinter GUI with "settings" loaded.
     tk, _, _, _ = _import_tk()
     try:
         app = NachaLibreApp(settings, now=now, base_dir=base_dir)
@@ -1502,7 +1748,7 @@ def launch_gui(
 
 
 def main(config_path: Path | None = None) -> int:
-    """Direct entrypoint for launching the GUI."""
+    # Direct entrypoint for launching the GUI.
     now = datetime.now()
     try:
         settings = load_settings(config_path=config_path)

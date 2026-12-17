@@ -1,4 +1,4 @@
-"""CSV parsing and validation for NachaLibre payroll inputs."""
+# CSV parsing and validation for NachaLibre payroll inputs.
 
 from __future__ import annotations
 
@@ -18,12 +18,13 @@ MAX_ACCOUNT_NUMBER_LEN = 17
 
 
 class CSVValidationError(ValueError):
-    """Raised when the input payroll CSV has structural or field errors."""
+    # Raised when the input payroll CSV has structural or field errors.
+    pass
 
 
 @dataclass(frozen=True)
 class PayrollEntry:
-    """Validated single payroll entry parsed from a CSV row."""
+    # Validated single payroll entry parsed from a CSV row.
 
     row_number: int
     employee_id: str
@@ -36,16 +37,17 @@ class PayrollEntry:
 
     @property
     def full_name(self) -> str:
-        """Combined first and last name."""
+        # Combined first and last name.
         return " ".join(part for part in (self.first_name, self.last_name) if part).strip()
 
     @property
     def amount_dollars(self) -> Decimal:
-        """Dollar amount as an exact Decimal with two decimal places."""
+        # Dollar amount as an exact Decimal with two decimal places.
         return Decimal(self.amount_cents) / Decimal(100)
 
 
 def _parse_amount_cents(raw_amount: str) -> int:
+    # Currency is stripped of formatting and converted through Decimal to avoid binary floating-point rounding errors before it becomes integer cents.
     cleaned = raw_amount.strip().lstrip("$").replace(",", "").strip()
     if not cleaned:
         raise ValueError("amount is empty")
@@ -58,11 +60,9 @@ def _parse_amount_cents(raw_amount: str) -> int:
         raise ValueError(f"invalid dollar amount {raw_amount!r}")
 
     quantized = dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    """Yes, dec.as_tuple().exponent could result in a special value marker like "n", "N", or "F" and thus not work with the "<" operator...
-    This would be a problem if the Decimal was NaN or Infinity, but we already checked for that with dec.is_finite().
-    At runtime though, it *should* always be an int, so this *should* be safe. Pylance and Pyright are just being overly cautious and complaining about a theoretical edge case that can't happen here.
-    Yes, it's a bit of a hack, but it works and should be safe in this context.
-    TODO: Brainstorm a better way to validate that the Decimal has at least 2 decimal places without relying on the exponent property, which is not guaranteed to be an int in all cases."""
+    # Reject fractions smaller than one cent. The finite Decimal check above guarantees that exponent is an integer for this value at runtime.
+    # Personally, this is bad practice. Even if a check was performed to ensure that the exponent is an integer, it would be better to use a more explicit check for the number of decimal places.
+    # For the time being, if it ain't broke...
     if quantized != dec and dec.as_tuple().exponent < -2:
         raise ValueError(f"amount has more than 2 decimal places: {raw_amount!r}")
 
@@ -75,6 +75,7 @@ def _parse_amount_cents(raw_amount: str) -> int:
 
 
 def _normalize_account_type(raw_type: str) -> AccountType:
+    # Map a user-facing account type to the NACHA checking/savings code.
     normalized = raw_type.strip().lower()
     if normalized == "checking":
         return "Checking"
@@ -84,6 +85,7 @@ def _normalize_account_type(raw_type: str) -> AccountType:
 
 
 def _validate_row(row_number: int, fields: list[str]) -> PayrollEntry:
+    # Each row must provide the seven expected payroll columns. Column names and display-specific spaces are normalized before bank fields are checked.
     if len(fields) < 7:
         raise ValueError(f"expected at least 7 columns, got {len(fields)}")
 
@@ -132,9 +134,9 @@ def _validate_row(row_number: int, fields: list[str]) -> PayrollEntry:
 
 
 def read_csv_file(csv_path: Path) -> list[PayrollEntry]:
-    """Read and validate payroll entries from ``csv_path``.
+    """Read and validate payroll entries from "csv_path".
 
-    Row 1 is treated as the header row and skipped, matching ``ReadCSVFile.ahk``.
+    Row 1 is treated as the header row and skipped, matching "ReadCSVFile.ahk".
     Blank rows are ignored. All row validation errors are collected and reported
     together in a single :class:`CSVValidationError`.
     """

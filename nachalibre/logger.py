@@ -1,4 +1,4 @@
-"""File event logging compatible with NachaLibre's ScriptLog.log format."""
+# File event logging compatible with NachaLibre's ScriptLog.log format.
 
 from __future__ import annotations
 
@@ -7,15 +7,16 @@ from pathlib import Path
 
 
 class EventLogger:
-    """Appends structured diagnostic events to the configured log file."""
+    # Appends structured diagnostic events to the configured log file.
 
     def __init__(self, log_file: Path, launch_time: datetime | None = None, enabled: bool = True) -> None:
+        # Keep the launch timestamp separate from each event timestamp so log entries can report how long the current NachaLibre run has been active.
         self.log_file = log_file
         self.launch_time = launch_time or datetime.now()
         self.enabled = enabled
 
     def log(self, event_type: str, message: str) -> None:
-        """Append a formatted log block to ``self.log_file`` when enabled."""
+        # Append a formatted log block to "self.log_file" when enabled.
         if not self.enabled:
             return
 

@@ -1,4 +1,4 @@
-"""Command-line interface for NachaLibre."""
+# Command-line interface for NachaLibre.
 
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ from .nacha import NachaValidationError, build_nacha_file
 
 
 def _parse_iso_date(raw: str) -> date:
+    # Allow argparse to reject malformed date flags with a friendly YYYY-MM-DD message.
     try:
         return date.fromisoformat(raw.strip())
     except ValueError as exc:
@@ -31,7 +32,7 @@ def _parse_iso_date(raw: str) -> date:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Create the CLI argument parser."""
+    # Create the CLI argument parser.
     parser = argparse.ArgumentParser(
         prog="nachalibre",
         description="Convert a payroll CSV file into a 94-character NACHA (.ach) file.",
@@ -131,6 +132,7 @@ def _resolve_output_path(
     csv_path: Path,
     now: datetime,
 ) -> Path:
+    # Turn --output into a complete filename or timestamped file in an output directory.
     default_filename = f"{now:%Y%m%d%H%M%S} - {csv_path.stem}.ach"
     if output_arg is None:
         return settings.nacha_folder / default_filename
@@ -156,6 +158,7 @@ def _format_summary(
     effective_entry_date: date,
     dry_run: bool,
 ) -> str:
+    # Format the conversion summary shared by terminal output and event logs.
     dest_line = "(dry-run; not written)" if dry_run or output_path is None else str(output_path)
     return (
         f"{entry_count} entries processed.\n"
@@ -172,6 +175,7 @@ def _format_summary(
 
 
 def _format_offset(days: int) -> str:
+    # Render a day offset with an explicit plus sign for future dates.
     sign = "+" if days >= 0 else ""
     return f"{sign}{days}d"
 
@@ -198,6 +202,7 @@ def _format_date_summary_block(
 
 
 def _read_prompt_line(prompt: str, stream: TextIO) -> str:
+    # Read one terminal answer and translate end-of-input into an explicit cancellation.
     stream.write(prompt)
     stream.flush()
     raw = sys.stdin.readline()
@@ -207,6 +212,7 @@ def _read_prompt_line(prompt: str, stream: TextIO) -> str:
 
 
 def _prompt_yyyymmdd(label: str, current: date, stream: TextIO) -> date:
+    # Prompt repeatedly until the user enters a valid YYYYMMDD date or keeps the current value.
     while True:
         raw = _read_prompt_line(f"  {label} [{current:%Y%m%d}]: ", stream)
         if raw == "":
@@ -233,7 +239,7 @@ def _confirm_or_update_transaction_dates(
     stream: TextIO,
     logger: EventLogger,
 ) -> tuple[Settings, date | None, date | None]:
-    """Prompt to confirm or interactively update transaction dates and INI offsets."""
+    # Prompt to confirm or interactively update transaction dates and INI offsets.
     begin_date = today + timedelta(days=settings.pay_period_begin_offset)
     end_date = today + timedelta(days=settings.pay_period_end_offset)
     payday_date = payday_override or (today + timedelta(days=settings.payday_offset))
@@ -340,7 +346,7 @@ def _confirm_or_update_transaction_dates(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """CLI entrypoint."""
+    # CLI entrypoint.
     parser = build_parser()
     args = parser.parse_args(argv)
     now = datetime.now()
@@ -365,6 +371,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error loading settings: {exc}", file=sys.stderr)
         return 1
 
+    # Conversion flags take precedence over the default GUI launch. Merely setting a display mode or quiet/output preference still counts as CLI usage.
     has_cli_flags = any(
         (
             args.cli,
@@ -404,6 +411,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"Settings loaded from file: {settings.settings_file}",
     )
 
+    # Command-line paths override settings paths; otherwise use the configured CSV.
     csv_path = args.csv if args.csv is not None else settings.csv_path
     payday_override = args.payday
     effective_date_override = args.effective_date

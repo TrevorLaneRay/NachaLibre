@@ -1,4 +1,4 @@
-"""Module runner for ``python -m nachalibre``."""
+# Module runner for ``python -m nachalibre``.
 
 import sys
 import webbrowser
@@ -8,6 +8,7 @@ MIN_PYTHON = (3, 10)
 
 
 def _check_python_version():
+    # Stop older Python runtimes before NachaLibre imports features they lack.
     if sys.version_info >= MIN_PYTHON:
         return True
 

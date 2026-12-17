@@ -9,6 +9,7 @@
   - `YYYY-MM-DD` date fields with live day-of-week/offset previews and interactive **Calendar...** popup pickers for Pay Period Start, Pay Period End, Payday, and Transaction Settlement Date.
   - **Dry Run** checkbox, **Finalize Settings** button (validates and persists changes back to `.ini` with a settings summary), and **Run CSV to ACH Conversion** button (displays a pre-write confirmation summary of chosen settings and payroll totals before generating the `.ach` file).
   - Hover tooltips on all fields, labels, checkboxes, and buttons for quick in-app guidance.
+  - Added a **Light Mode / Dark Mode** toggle in the GUI (persisted as `GUITheme` under `[ScriptSettings]` in `.ini`, with adaptive black/white window icons from `ScriptIcons/`).
 - Extended `nachalibre/config.py` with `update_settings_file()` and `save_settings()` to persist GUI edits back to `.ini` files while preserving comments, encoding/BOM, and line endings.
 - Updated `Launchers/NachaLibre.sh` and `Launchers/NachaLibre.bat` to prefer a Python 3.10+ interpreter with `tkinter` support, falling back cleanly to CLI mode (`--cli`) when Tk or a graphical display is unavailable.
 ### Removed

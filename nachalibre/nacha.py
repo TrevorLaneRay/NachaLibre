@@ -1,4 +1,4 @@
-"""NACHA (.ach) file builder following Chase PPD payroll specifications."""
+# NACHA (.ach) file builder following Chase PPD payroll specifications.
 
 from __future__ import annotations
 
@@ -18,12 +18,13 @@ ENTRY_HASH_MODULUS = 10_000_000_000  # 10 digits
 
 
 class NachaValidationError(ValueError):
-    """Raised when bank/header settings or totals violate NACHA constraints."""
+    # Raised when bank/header settings or totals violate NACHA constraints.
+    pass
 
 
 @dataclass(frozen=True)
 class NachaBuildResult:
-    """Constructed NACHA file text and summary metadata."""
+    # Constructed NACHA file text and summary metadata.
 
     content: str
     line_count: int
@@ -41,12 +42,12 @@ class NachaBuildResult:
 
     @property
     def total_credit_dollars(self) -> Decimal:
-        """Total credit amount as an exact Decimal with two decimal places."""
+        # Total credit amount as an exact Decimal with two decimal places.
         return Decimal(self.total_credit_cents) / Decimal(100)
 
 
 def to_ascii(text: str) -> str:
-    """Normalize Unicode characters to closest ASCII representation."""
+    # Normalize Unicode characters to closest ASCII representation.
     replacements = {
         "\u2018": "'",
         "\u2019": "'",
@@ -65,6 +66,7 @@ def to_ascii(text: str) -> str:
 
 
 def _validate_bank_settings(settings: Settings, file_id_modifier: str) -> None:
+    # Check fixed-width NACHA fields that require a bank account or tax identifier.
     if len(settings.payroll_routing_number) != 9 or not settings.payroll_routing_number.isdigit():
         raise NachaValidationError(
             f"PayrollRoutingNumber must be exactly 9 numeric digits, got {settings.payroll_routing_number!r}"
@@ -92,6 +94,7 @@ def _validate_bank_settings(settings: Settings, file_id_modifier: str) -> None:
 
 
 def _format_record(fields: Sequence[str], label: str) -> str:
+    # Join fields into one NACHA record and enforce the required 94-character length.
     record = "".join(fields)
     if len(record) != RECORD_LENGTH:
         raise AssertionError(
@@ -109,12 +112,14 @@ def build_nacha_file(
     effective_date_override: date | None = None,
     file_id_modifier: str = "A",
 ) -> NachaBuildResult:
-    """Build a complete 94-character-per-line NACHA PPD payroll file."""
+    # Build a complete 94-character-per-line NACHA PPD payroll file.
     if not entries:
         raise NachaValidationError("Cannot build NACHA file with zero entries.")
 
     _validate_bank_settings(settings, file_id_modifier)
 
+    # Relative date offsets are resolved once from the creation timestamp. Overrides
+    # are applied by callers (CLI or GUI) only after the user confirms or enters them.
     creation_dt = now or datetime.now()
     today = creation_dt.date()
     pay_period_begin = today + timedelta(days=settings.pay_period_begin_offset)
@@ -137,7 +142,7 @@ def build_nacha_file(
 
     lines: list[str] = []
 
-    # 1. File Header Record (Type 1)
+    # 1. File Header (Type 1): identifies the bank, company, creation time, and file format.
     lines.append(
         _format_record(
             (
@@ -159,7 +164,7 @@ def build_nacha_file(
         )
     )
 
-    # 2. Batch Header Record (Type 5)
+    # 2. Batch Header (Type 5): identifies this PPD payroll batch and settlement dates.
     batch_number = 1
     lines.append(
         _format_record(
@@ -182,7 +187,7 @@ def build_nacha_file(
         )
     )
 
-    # 3. Entry Detail Records (Type 6)
+    # 3. Entry Details (Type 6): one credit for every employee, with routing/account and trace fields.
     batch_entry_hash = 0
     file_entry_hash = 0
     total_credit_cents = 0
@@ -230,7 +235,7 @@ def build_nacha_file(
     file_hash_field = f"{file_entry_hash % ENTRY_HASH_MODULUS:010d}"
     total_credit_field = f"{total_credit_cents:012d}"
 
-    # 4. Batch Control Record (Type 8)
+    # 4. Batch Control (Type 8): totals, entry count, and routing-number hash for this batch.
     lines.append(
         _format_record(
             (
@@ -250,7 +255,7 @@ def build_nacha_file(
         )
     )
 
-    # 5. File Control Record (Type 9)
+    # 5. File Control (Type 9): totals and block count for the complete ACH file.
     non_padding_lines = len(lines) + 1
     block_count = (non_padding_lines + BLOCKING_FACTOR - 1) // BLOCKING_FACTOR
     lines.append(
@@ -269,7 +274,7 @@ def build_nacha_file(
         )
     )
 
-    # 6. Block Padding (9-fill lines to a multiple of 10 lines)
+    # 6. Block Padding: NACHA blocks are 10 records, so trailing 9-lines fill the final block.
     remainder = len(lines) % BLOCKING_FACTOR
     padding_line_count = (BLOCKING_FACTOR - remainder) if remainder else 0
     for _ in range(padding_line_count):

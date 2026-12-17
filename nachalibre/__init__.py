@@ -1,5 +1,6 @@
-"""NachaLibre: Convert payroll CSV files into NACHA (.ach) files."""
+# NachaLibre: Convert payroll CSV files into NACHA (.ach) files.
 
+# Public package version and attribution metadata.
 __version__ = "1.1.0"
 __author__ = "TrevorLaneRay"
 

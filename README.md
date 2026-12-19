@@ -130,8 +130,7 @@ _If you don't care to RTFM, I'll try my best to have the script hold your hand t
 - [⏳] Add "new payee" confirmation functionality, to notify about payees that haven't been paid in the past.
 - [⏳] Add an option to save an audit trail that can be easily imported/viewed/edited in a spreadsheet for end-of-year 1099 tax purposes.
   - [⏳] Maybe a post-mortem option that asks each time if the previous .ach upload went okay with the bank?
-## Stretch Goals
-- [⏳] GUI. (Not everyone likes commandline.)
+## Stretch Goals. 
 - [⏳] Precompiled binary releases. (Not all office workers know how to deploy Python.)
 
 See the [open issues](https://github.com/TrevorLaneRay/NachaLibre/issues) for a full list of proposed features (and known issues).

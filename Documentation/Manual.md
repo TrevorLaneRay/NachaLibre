@@ -7,11 +7,13 @@ NachaLibre takes a payroll spreadsheet (saved as a `.csv` file) and turns it int
 ## Before You Start
 
 You need:
-1. **Python 3.10 or newer** installed on your computer (download from [python.org/downloads](https://www.python.org/downloads/) — on Windows, check **"Add python.exe to PATH"** during installation). On Linux, ensure Tk support (`tk` / `python3-tk`) is installed if you want to use the graphical interface; the launchers automatically prefer a Python installation with `tkinter` available and fall back to CLI mode otherwise.
+1. **Python 3.10 or newer** installed on your computer (download from [python.org/downloads](https://www.python.org/downloads/) — on Windows, check **"Add python.exe to PATH"** during installation).  
+  On Linux, ensure Tk support (`tk` / `python3-tk`) is installed if you want to use the graphical interface; the launchers automatically prefer a Python installation with `tkinter` available and fall back to CLI mode otherwise.
 2. **Your payroll spreadsheet** saved as a `.csv` file (for example, from Microsoft Excel, LibreOffice Calc, Apple Numbers, or Google Sheets).
 3. **Your company bank details** (your bank name, company name, routing number, and funding account number).
 
-> **Tip:** Not sure if Python is installed? Run the launcher script in `Launchers/` (`Launchers\NachaLibre.bat` on Windows or `./Launchers/NachaLibre.sh` on macOS/Linux). If Python 3.10+ is missing, it will tell you and offer to open the Python download page in your browser.
+> **Tip:** Not sure if Python is installed? Run the launcher script in `Launchers/` (`Launchers\NachaLibre.bat` on Windows or `./Launchers/NachaLibre.sh` on macOS/Linux).  
+  If Python 3.10+ is missing, it will tell you and offer to open the Python download page in your browser.
 >
 > Look at `SourceCSVs/SampleCSV.xlsx` and `SourceCSVs/SampleCSV.csv` for a working example of how your spreadsheet should be laid out.
 
@@ -78,7 +80,8 @@ Your spreadsheet must have **these 7 columns in this exact order** (Row 1 is the
 | 6. `AccountNumber` | Employee's bank account number | `123456789012` |
 | 7. `Amount` | Pay amount in dollars and cents | `1337.00` |
 
-> **Important Excel Tip:** Excel likes to strip leading zeros off numbers like `021000021` (turning it into `21000021`, which is only 8 digits and will fail validation). Format the `EmployeeID`, `RoutingNumber`, and `AccountNumber` columns as **Text** before typing or pasting numbers, and double-check that every routing number has all 9 digits before exporting to `.csv`.
+> **Important Excel Tip:** Excel likes to strip leading zeros off numbers like `021000021` (turning it into `21000021`, which is only 8 digits and will fail validation).  
+  Format the `EmployeeID`, `RoutingNumber`, and `AccountNumber` columns as **Text** before typing or pasting numbers, and double-check that every routing number has all 9 digits before exporting to `.csv`.
 
 Save/export your spreadsheet as a `.csv` file (for example, inside `SourceCSVs/`).
 

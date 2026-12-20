@@ -80,8 +80,11 @@ Your spreadsheet must have **these 7 columns in this exact order** (Row 1 is the
 | 6. `AccountNumber` | Employee's bank account number | `123456789012` |
 | 7. `Amount` | Pay amount in dollars and cents | `1337.00` |
 
-> **Important Excel Tip:** Excel likes to strip leading zeros off numbers like `021000021` (turning it into `21000021`, which is only 8 digits and will fail validation).  
-  Format the `EmployeeID`, `RoutingNumber`, and `AccountNumber` columns as **Text** before typing or pasting numbers, and double-check that every routing number has all 9 digits before exporting to `.csv`.
+> **Important Excel Tips:** Excel likes to strip leading zeros off numbers like `021000021` (turning it into `21000021`, which is only 8 digits and will fail validation).  
+  Format the `EmployeeID`, `RoutingNumber`, and `AccountNumber` columns as **Text** before typing or pasting numbers, and double-check that every routing number has all 9 digits before exporting to `.csv`.  
+  Note that in Excel, Google Sheets, and LibreOffice Calc, you can prefix a number beginning with a 0 using a single quote mark ( ' ) so that you can use number format while retaining the leading 0.  
+  You can also set a column's number format using a "mask." (i.e.: "0000" would "mask" a three-digit "123" to be "0123". Useful for fixed-length employee IDs.)  
+  Note that it's not wise to automatically mask bank routing numbers, since you *want* there to be an error if the routing number is not 9 digits long. Masking a routing number prevents non-9-digit numbers from being automatically caught by the script.
 
 Save/export your spreadsheet as a `.csv` file (for example, inside `SourceCSVs/`).
 
@@ -106,7 +109,7 @@ Run `./Launchers/NachaLibre.sh`, `Launchers\NachaLibre.bat`, or `python3 -m nach
 *(Tip: Hover your mouse over any label, field, checkbox, or button in the GUI for a brief tooltip explaining what it does.)*
 
 ### B. Using the Command-Line Interface (`--cli` / Flags)
-If you prefer the terminal—or on headless systems without Tk/a graphical display—NachaLibre also supports full CLI operation:
+If you prefer the terminal—or on headless systems without Tk or a graphical display—NachaLibre also supports full CLI operation:
 
 - **Do a practice check first (`--dry-run`)**:
   ```bash

@@ -1,5 +1,10 @@
 NachaOutput
 ScriptLogs
+ScriptFiles
+!ScriptFiles/DefaultSettingsFile.ini
+SourceCSVs
+!SourceCSVs/SampleCSV.csv
+!SourceCSVs/SampleCSV.xlsx
 __pycache__/
 *.py[cod]
 *.egg-info/
